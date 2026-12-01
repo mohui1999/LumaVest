@@ -159,6 +159,30 @@ class WebSocketConnectionTests(unittest.TestCase):
             ["task.progress"],
         )
 
+    def test_coordinator_ignores_late_broker_events_already_delivered(self):
+        store = InMemoryProtocolStore()
+        server = AppServer(store)
+        session_id = "session-broker-replay"
+        task_id = "task-broker-replay"
+        connection_id = "ws-replay"
+        server.handle(Envelope.make_command("session.open", {"sessionId": session_id}).to_dict())
+        server.handle(Envelope.make_command(
+            "task.submit", {"taskId": task_id, "text": "Check the stock price"},
+            session_id=session_id,
+        ).to_dict())
+        coordinator = SessionCoordinator(store)
+        coordinator.attach(connection_id)
+        coordinator.subscribe(connection_id, session_id=session_id, task_id=task_id, after_sequence=0)
+
+        # The notification can arrive after its durable event was delivered.
+        delivered = coordinator.poll(connection_id)
+        self.assertEqual([event.sequence for event in delivered], [1])
+        coordinator.broker.publish(delivered[0], scope_id=session_id)
+        store.append_event(task_id, "task.progress", {"step": 2})
+
+        self.assertEqual([event.sequence for event in coordinator.poll(connection_id)], [2])
+        self.assertEqual(coordinator.poll(connection_id), [])
+
     def test_coordinator_replays_pending_server_request_once_and_recovers_after_disconnect(self):
         store = InMemoryProtocolStore()
         server = AppServer(store)

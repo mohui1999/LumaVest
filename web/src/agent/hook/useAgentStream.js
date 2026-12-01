@@ -32,9 +32,12 @@ export function useAgentStream() {
   const reconnectAttemptRef = useRef(0);
   const mountedRef = useRef(true);
 
-  useEffect(() => () => {
-    mountedRef.current = false;
-    if (reconnectTimerRef.current) window.clearTimeout(reconnectTimerRef.current);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (reconnectTimerRef.current) window.clearTimeout(reconnectTimerRef.current);
+    };
   }, []);
 
   const setPhase = useCallback((value) => {

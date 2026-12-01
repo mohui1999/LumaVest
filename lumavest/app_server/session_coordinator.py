@@ -8,9 +8,10 @@ creating duplicate workers or bypassing the App Server command boundary.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from threading import RLock
-from typing import Any, Callable
+from typing import Any
 
 from .broker import EventBroker, InMemoryEventBroker
 from .protocol import Envelope, ProtocolError
@@ -146,7 +147,11 @@ class SessionCoordinator:
             events_by_sequence = {
                 int(event.sequence): event for event in events if isinstance(event.sequence, int)
             }
-            events_by_sequence.update(broker_by_task.get(subscription.task_id, {}))
+            events_by_sequence.update(
+                (sequence, event)
+                for sequence, event in broker_by_task.get(subscription.task_id, {}).items()
+                if sequence > subscription.cursor
+            )
             events = [events_by_sequence[key] for key in sorted(events_by_sequence)]
             expected = subscription.cursor + 1
             pending_events: list[Envelope] = []
