@@ -1,0 +1,54 @@
+name: Protected OIDC Acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: GitHub Environment used for approval and OIDC acceptance configuration
+        required: true
+        type: environment
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oidc-acceptance-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  oidc-acceptance:
+    name: Verify OIDC identity and tenant authorization
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install test and OIDC dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -e '.[dev,web,app-server-oidc]'
+
+      - name: Run real OIDC acceptance test
+        env:
+          LUMAVEST_RUN_OIDC_ACCEPTANCE: "1"
+          LUMAVEST_OIDC_ACCEPTANCE_ISSUER: ${{ vars.OIDC_ISSUER }}
+          LUMAVEST_OIDC_ACCEPTANCE_AUDIENCE: ${{ vars.OIDC_AUDIENCE }}
+          LUMAVEST_OIDC_ACCEPTANCE_JWKS_URL: ${{ vars.OIDC_JWKS_URL }}
+          LUMAVEST_OIDC_ACCEPTANCE_EXPECTED_PRINCIPAL_ID: ${{ vars.OIDC_EXPECTED_PRINCIPAL_ID }}
+          LUMAVEST_OIDC_ACCEPTANCE_EXPECTED_TENANT_ID: ${{ vars.OIDC_EXPECTED_TENANT_ID }}
+          LUMAVEST_OIDC_ACCEPTANCE_AUTHORIZATION_PRINCIPALS_JSON: ${{ vars.OIDC_AUTHORIZATION_PRINCIPALS_JSON }}
+          LUMAVEST_OIDC_ACCEPTANCE_BEARER_TOKEN: ${{ secrets.OIDC_ACCEPTANCE_BEARER_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${LUMAVEST_OIDC_ACCEPTANCE_BEARER_TOKEN:-}" ]]; then
+            echo 'Required GitHub Environment secret OIDC_ACCEPTANCE_BEARER_TOKEN is missing.' >&2
+            exit 2
+          fi
+          python -m pytest -q tests/test_production_acceptance.py::ExternalClusterAcceptanceTests::test_real_oidc_acceptance_verifies_identity_and_authorized_principal

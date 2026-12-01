@@ -1,0 +1,231 @@
+# ============================================================
+# LumaVest .gitignore — Privacy & publication boundary
+# Principle: local data never enters git. This is a PUBLIC repo —
+#   documentation is allowlist-only; everything else is denied by default.
+# ============================================================
+
+# ------------------------------------------------------------
+# 1. Local data (highest risk — real holdings / trades / API keys)
+# ------------------------------------------------------------
+/data/
+/data/**
+~/.lumavest/
+.lumavest/
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+*.duckdb
+*.duckdb.wal
+*.parquet
+snapshots/
+cache/
+cache/**
+memory/
+memory/**
+logs/
+logs/**
+*.log
+runs/
+runs/**
+reports/
+reports/**
+exports/
+exports/**
+
+# ------------------------------------------------------------
+# 2. Environment & credentials
+# ------------------------------------------------------------
+.env
+.env.*
+.env.local
+.env.*.local
+*.env
+!.env.example
+!.env.example.*
+credentials.*
+secrets.*
+*.pem
+*.key
+*.p12
+*.pfx
+*_token.txt
+*_secret.txt
+api_key*
+apikey*
+token.txt
+.credentials/
+config.local.*
+config.local.toml
+lumavest.local.toml
+
+# ------------------------------------------------------------
+# 3. Documentation — ALLOWLIST ONLY (public repo)
+#    Design notes, dev logs, architecture/process docs and any
+#    personal-info docs must NEVER be published. Only the four
+#    files below plus LICENSE (no extension) are allowed.
+# ------------------------------------------------------------
+**/*.md
+**/*.markdown
+**/*.txt
+**/*.pdf
+**/*.docx
+**/*.doc
+**/*.pages
+!/README.md
+!/DEPLOY.md
+!/CONTRIBUTING.md
+!/SECURITY.md
+!/CHANGELOG.md
+
+# Explicit deny-list for clarity (redundant with the above, kept as
+# a guard in case the allowlist is ever widened).
+DEV-DOC.md
+CLAUDE.md
+ARCHITECTURE.md
+docs/
+private_docs/
+*.private.md
+*.internal.md
+DESIGN-INTERNAL.md
+
+# ------------------------------------------------------------
+# 4. Local AI memory / collaboration tools (never publish)
+# ------------------------------------------------------------
+.ai-memory/
+.ai-memory/**
+.claude/
+.claude/**
+.workbuddy/
+.workbuddy/
+
+# ------------------------------------------------------------
+# 5. Personal config / identity-bearing files
+# ------------------------------------------------------------
+*.local.json
+user_config.*
+my_*.*
+personal_*.*
+
+# ------------------------------------------------------------
+# 6. Python
+# ------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.dylib
+*.pyd
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+/lib/
+/lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+pip-log.txt
+pip-delete-this-directory.txt
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+venv/
+.venv/
+env/
+ENV/
+venv.bak/
+
+# ------------------------------------------------------------
+# 7. Packaging & distribution artifacts
+# ------------------------------------------------------------
+build_exe/
+binaries/
+dist_pkg/
+packaging/*.iconset/
+*.dmg
+*.exe
+*.msi
+*.app/
+
+# ------------------------------------------------------------
+# 8. macOS / Windows
+# ------------------------------------------------------------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# ------------------------------------------------------------
+# 9. IDE / editor
+# ------------------------------------------------------------
+web/node_modules/
+web/dist/
+web/vite.config.js.timestamp-*.mjs
+.idea/
+.vscode/
+!.vscode/settings.example.json
+*.swp
+*.swo
+*~
+*.swn
+*.sublime-workspace
+.project
+.pydevproject
+
+# Local collaboration & preview artifacts
+/uv.lock
+/web/preview-market-sources.html
+
+# ------------------------------------------------------------
+# 10. Jupyter / temp files
+# ------------------------------------------------------------
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig

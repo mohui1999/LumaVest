@@ -1,0 +1,5 @@
+[
+  {"name": "quote_short", "text": "AAPL 现在多少钱", "estimated_tokens": 7},
+  {"name": "portfolio_review", "text": "请分析我的持仓和盈亏情况，展示持仓明细、收益指标、风险和可执行结论", "estimated_tokens": 31},
+  {"name": "context_notice", "text": "历史仅供参考；最新要求优先。", "estimated_tokens": 13}
+]

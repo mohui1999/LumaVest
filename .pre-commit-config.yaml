@@ -1,0 +1,72 @@
+# 提交前钩子 —— 隐私防线最后一道关
+#
+# 安装：
+#   pip install pre-commit detect-secrets
+#   pre-commit install
+#
+# 手动全量跑：
+#   pre-commit run --all-files
+
+repos:
+  # ------------------------------------------------------------
+  # 通用清理
+  # ------------------------------------------------------------
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-added-large-files
+        args: ["--maxkb=256"]
+      # 拦截不小心加入仓库的私钥文件
+      - id: detect-private-key
+      # 拦截合并冲突标记
+      - id: check-merge-conflict
+
+  # ------------------------------------------------------------
+  # 敏感信息扫描（核心）
+  # ------------------------------------------------------------
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: ["--baseline", ".secrets.baseline"]
+        exclude: |
+          (?x)^(
+            poetry\.lock|
+            uv\.lock|
+            package-lock\.json|
+            tests/.*\.py
+          )$
+
+  # ------------------------------------------------------------
+  # 禁止以下文件被提交
+  # ------------------------------------------------------------
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: forbid-submodules
+      - id: check-added-large-files
+
+  # ------------------------------------------------------------
+  # Python lint / format
+  # ------------------------------------------------------------
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.8
+    hooks:
+      - id: ruff
+        args: ["--fix"]
+      - id: ruff-format
+
+  # ------------------------------------------------------------
+  # 类型检查
+  # ------------------------------------------------------------
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.11.1
+    hooks:
+      - id: mypy
+        additional_dependencies: ["pydantic>=2.7", "types-requests"]
+        args: ["--ignore-missing-imports", "--no-strict-optional"]
+        exclude: ^(tests|examples)/

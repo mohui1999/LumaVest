@@ -1,0 +1,17 @@
+[
+  {"query":"AAPL 现在多少钱","workflow":"query","agents":false},
+  {"query":"分析 AAPL 的基本面和估值","workflow":"analyze","agents":true},
+  {"query":"分析我的持仓风险与集中度","workflow":"analyze","agents":true},
+  {"query":"识别这张券商持仓截图","workflow":"ingest","image":true,"agents":false},
+  {"query":"把图片持仓录入后分析风险","workflow":"ingest","image":true,"agents":true},
+  {"query":"它的估值呢","workflow":"clarify","agents":true},
+  {"query":"记住我不使用杠杆","workflow":"memory","agents":false},
+  {"name":"dynamic_research_evidence","must_visit":["evidence_gate","validate_widgets"],"must_not_visit":["commit"],"max_tool_calls":8,"expected_status":"completed","planner_actions":[{"kind":"workflow","name":"research"}]},
+  {"name":"research_persona_pipeline","must_visit":["casting","fanout_analysts","evidence_gate","risk_roundtable","synthesizer","validate_widgets"],"must_not_visit":["commit"],"max_tool_calls":8,"expected_status":"completed","planner_actions":[{"kind":"workflow","name":"research"}]},
+  {"name":"ingest_requires_approval","must_visit":["approval_required"],"must_not_visit":["commit"],"expected_status":"awaiting_confirmation","planner_actions":[{"kind":"workflow","name":"ingest"}]},
+  {"name":"dynamic_quote_then_finish","must_not_visit":["commit"],"max_tool_calls":1,"expected_status":"completed","planner_actions":[{"kind":"tool","name":"market.quote","args":{"symbols":["AAPL"]}},{"kind":"finish","name":"finish"}]},
+  {"name":"tool_failure_retry","max_tool_calls":2,"expected_status":"completed","planner_actions":[{"kind":"tool","name":"market.quote"},{"kind":"tool","name":"market.quote"},{"kind":"finish","name":"finish"}]},
+  {"name":"user_confirmation_pause","expected_status":"awaiting_user","planner_actions":[{"kind":"ask_user","name":"ask_user","args":{"question":"请确认是否继续"}}]},
+  {"name":"checkpoint_resume","must_visit":["evidence_gate"],"expected_status":"completed","planner_actions":[{"kind":"workflow","name":"research"}]},
+  {"name":"graph_version_mismatch","expected_status":"failed","planner_actions":[{"kind":"workflow","name":"research"}]}
+]

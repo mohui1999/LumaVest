@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lumavest.dev/schemas/lasp/v1/envelope.schema.json",
+  "title": "LumaVest Agent Session Protocol v1 envelope",
+  "description": "Canonical LASP wire envelope shared by JSONL, WebSocket and stdio transports.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["messageType", "messageId", "protocolVersion", "payload"],
+  "properties": {
+    "messageType": {
+      "type": "string",
+      "enum": ["command", "ack", "event", "server_request"]
+    },
+    "messageId": {"type": "string", "minLength": 1},
+    "protocolVersion": {"const": "lasp/1"},
+    "commandId": {"type": "string", "minLength": 1},
+    "command": {"type": "string", "minLength": 1},
+    "eventType": {"type": "string", "minLength": 1},
+    "requestId": {"type": "string", "minLength": 1},
+    "requestType": {"type": "string", "minLength": 1},
+    "sessionId": {"type": "string", "minLength": 1},
+    "taskId": {"type": "string", "minLength": 1},
+    "sequence": {"type": "integer", "minimum": 0},
+    "correlationId": {"type": "string", "minLength": 1},
+    "causationId": {"type": "string", "minLength": 1},
+    "payload": {"type": "object", "additionalProperties": true},
+    "error": {"type": "object", "additionalProperties": true}
+  },
+  "oneOf": [
+    {
+      "properties": {"messageType": {"const": "command"}},
+      "required": ["commandId", "command"]
+    },
+    {
+      "properties": {"messageType": {"const": "ack"}},
+      "required": ["commandId"]
+    },
+    {
+      "properties": {"messageType": {"const": "event"}},
+      "required": ["eventType"]
+    },
+    {
+      "properties": {"messageType": {"const": "server_request"}},
+      "required": ["requestId", "requestType"]
+    }
+  ]
+}

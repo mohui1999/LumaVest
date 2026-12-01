@@ -1,0 +1,123 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lumavest"
+version = "0.1.0"
+description = "LumaVest — 本地优先的可视化多 Agent 投研助手 (Local-first multi-agent investment research CLI)"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "LumaVest Contributors" }]
+keywords = ["cli", "finance", "llm", "agent", "portfolio", "sqlite", "duckdb"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",      # macOS + Windows + Linux
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
+
+# 核心依赖刻意保持精简，保证 Windows 上也能一次装成功
+dependencies = [
+    "typer>=0.12",            # 跨平台 CLI
+    "rich>=13.7",             # 终端可视化 (Windows Terminal / macOS Terminal 均可)
+    "rich-click>=1.7",
+    "platformdirs>=4.2",      # 跨平台数据目录 (~/Library vs %APPDATA%)
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "python-dotenv>=1.0",
+    "httpx>=0.27",            # API 调用 (替代 requests，无平台差异)
+    "duckdb>=1.0",            # 本地 OLAP 分析引擎 (pip 有各平台 wheel)
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "sqlalchemy>=2.0",
+    "tenacity>=8.3",          # 重试
+    "orjson>=3.10",           # 快速 JSON
+    "tomli>=2.0; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+# Agent 编排能力（可选，体积较大）
+agents = [
+    "langgraph>=0.2",
+    "langchain-core>=0.3",
+]
+# 各厂商 LLM SDK —— 用户按需装
+llm-openai = ["openai>=1.40"]
+llm-anthropic = ["anthropic>=0.34"]
+llm-google = ["google-generativeai>=0.7"]
+# 可选本地 Web 看板（非必需，CLI 为主）
+# websockets：uvicorn 缺少它时会把 /api/agent/ws 降级成普通 HTTP，LASP 全部失败
+web = ["fastapi>=0.112", "uvicorn>=0.30", "websockets>=12"]
+desktop = ["fastapi>=0.112", "uvicorn>=0.30", "websockets>=12", "pywebview>=5.3"]
+# 可选跨进程 LASP 事件 fanout；SQLite/Event Journal 仍是事实源
+app-server-redis = ["redis>=5.0"]
+# Optional cross-process LASP fanout through NATS core Pub/Sub (nats-py is async; AppServer uses a bridge thread).
+app-server-nats = ["nats-py>=2.9"]
+# Optional OIDC/JWT verification; local mode does not install crypto dependencies.
+app-server-oidc = ["PyJWT>=2.9", "cryptography>=42"]
+# Optional Prometheus remote-write compression; Alertmanager uses stdlib HTTP JSON.
+app-server-observability = ["python-snappy>=0.7"]
+# 开发
+dev = [
+    "pytest>=8.2",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "pre-commit>=3.8",
+    "detect-secrets>=1.5",    # 提交前敏感信息扫描
+]
+# 打包成单文件可执行（保底方案）
+build = ["pyinstaller>=6.9"]
+
+[project.scripts]
+lumavest = "lumavest.cli:app"
+lumavest-app = "lumavest.desktop:run"
+lumavest-worker = "lumavest.worker:main"
+lumavest-app-server = "lumavest.app_server.cli:main"
+lumavest-observability-smoke = "lumavest.observability_smoke:main"
+
+[project.urls]
+Homepage = "https://github.com/mohui1999/LumaVest"
+Repository = "https://github.com/mohui1999/LumaVest"
+Issues = "https://github.com/mohui1999/LumaVest/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["lumavest"]
+include = ["lumavest/data/*.csv"]
+
+[tool.hatch.build.targets.sdist]
+# 打包源码时排除一切可能含隐私的内容
+exclude = [
+    "private_docs/",
+    "data/",
+    "*.db",
+    "*.sqlite3",
+    ".env",
+    ".env.*",
+    "!.env.example",
+]
+
+# ------------------------------------------------------------------
+# Ruff (跨平台 lint，替代 black+isort+flake8)
+# ------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-q --strict-markers"

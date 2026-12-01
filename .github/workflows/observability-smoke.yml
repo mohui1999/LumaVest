@@ -1,0 +1,122 @@
+name: External Observability Smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: GitHub Environment used for deployment approval and secrets
+        required: true
+        type: environment
+      acceptance_scope:
+        description: Full acceptance requires all three targets; selected-target mode is diagnostic only
+        required: true
+        type: choice
+        options:
+          - all_targets
+          - selected_targets
+        default: all_targets
+      remote_write_endpoint:
+        description: Optional Prometheus remote-write endpoint
+        required: false
+        type: string
+      alertmanager_endpoint:
+        description: Optional Alertmanager base URL or /api/v2/alerts URL
+        required: false
+        type: string
+      worm_endpoint:
+        description: Optional LumaVest HTTP WORM archive endpoint
+        required: false
+        type: string
+      confirm_external_write:
+        description: Type true to acknowledge that the smoke sends external writes
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: observability-smoke-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: External observability smoke
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install smoke command
+        run: python -m pip install --upgrade pip && python -m pip install -e '.[app-server-observability]'
+      - name: Run confirmed external smoke
+        id: smoke
+        continue-on-error: true
+        env:
+          REMOTE_WRITE_ENDPOINT: ${{ inputs.remote_write_endpoint }}
+          ALERTMANAGER_ENDPOINT: ${{ inputs.alertmanager_endpoint }}
+          WORM_ENDPOINT: ${{ inputs.worm_endpoint }}
+          ACCEPTANCE_SCOPE: ${{ inputs.acceptance_scope }}
+          CONFIRM_EXTERNAL_WRITE: ${{ inputs.confirm_external_write }}
+          LUMAVEST_OBSERVABILITY__REMOTE_WRITE_BEARER_TOKEN: ${{ secrets.REMOTE_WRITE_BEARER_TOKEN }}
+          LUMAVEST_OBSERVABILITY__ALERTMANAGER_BEARER_TOKEN: ${{ secrets.ALERTMANAGER_BEARER_TOKEN }}
+          LUMAVEST_APP_SERVER__AUTHORIZATION_AUDIT_ARCHIVE_BEARER_TOKEN: ${{ secrets.WORM_BEARER_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ "${ACCEPTANCE_SCOPE}" != "all_targets" && "${ACCEPTANCE_SCOPE}" != "selected_targets" ]]; then
+            echo 'acceptance_scope must be all_targets or selected_targets' >&2
+            exit 2
+          fi
+          args=()
+          if [[ -n "${REMOTE_WRITE_ENDPOINT}" ]]; then
+            args+=(--remote-write-endpoint "${REMOTE_WRITE_ENDPOINT}")
+          fi
+          if [[ -n "${ALERTMANAGER_ENDPOINT}" ]]; then
+            args+=(--alertmanager-endpoint "${ALERTMANAGER_ENDPOINT}")
+          fi
+          if [[ -n "${WORM_ENDPOINT}" ]]; then
+            args+=(--worm-endpoint "${WORM_ENDPOINT}")
+          fi
+          if [[ "${ACCEPTANCE_SCOPE}" == "all_targets" ]]; then
+            args+=(--require-target remote_write --require-target alertmanager --require-target worm)
+          fi
+          if [[ "${CONFIRM_EXTERNAL_WRITE}" == "true" ]]; then
+            args+=(--confirm-external-write)
+          fi
+          lumavest-observability-smoke "${args[@]}" \
+            --require-token | tee observability-smoke-result.json
+      - name: Validate smoke result envelope
+        if: always() && hashFiles('observability-smoke-result.json') != ''
+        env:
+          ACCEPTANCE_SCOPE: ${{ inputs.acceptance_scope }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from lumavest.observability_smoke import validate_smoke_result
+
+          required_targets = (
+              {"remote_write", "alertmanager", "worm"}
+              if os.environ["ACCEPTANCE_SCOPE"] == "all_targets"
+              else set()
+          )
+          with open("observability-smoke-result.json", encoding="utf-8") as result_file:
+              validate_smoke_result(json.load(result_file), required_targets=required_targets)
+          PY
+      - name: Upload smoke result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: observability-smoke-${{ github.run_id }}
+          path: observability-smoke-result.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Fail when smoke failed
+        if: steps.smoke.outcome != 'success'
+        run: exit 1
