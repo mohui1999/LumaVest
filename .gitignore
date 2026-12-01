@@ -75,6 +75,7 @@ lumavest.local.toml
 **/*.doc
 **/*.pages
 !/README.md
+!/README.zh-CN.md
 !/DEPLOY.md
 !/CONTRIBUTING.md
 !/SECURITY.md
