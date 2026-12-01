@@ -650,7 +650,7 @@ class SqliteProtocolStore(InMemoryProtocolStore):
     def list_tasks(self, session_id: str) -> list[TaskRecord]:
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM lasp_tasks WHERE session_id=? ORDER BY created_at,task_id",
+                "SELECT * FROM lasp_tasks WHERE session_id=? ORDER BY created_at,rowid",
                 (session_id,),
             ).fetchall()
         return [self._task_from_row(row) for row in rows]

@@ -170,6 +170,20 @@ mypy lumavest
 pytest
 ```
 
+### System tests
+
+With the development Python environment activated and Node.js 22 or later installed:
+
+```bash
+python -m pytest                                  # All backend tests
+python -m pytest tests/test_system_smoke.py         # HTTP and WebSocket smoke, without a browser
+npm --prefix web ci
+npm --prefix web exec -- playwright install chromium
+npm --prefix web run test:system                   # Protocol tests, build and browser smoke
+```
+
+The smoke tests start the real app with a temporary SQLite database and deterministic model and market responses. They cover session creation, a stock chart, a follow-up quote, session history replay, and the empty portfolio workspace. Browser failure traces are saved under `web/test-results/`. Live provider and deployment checks require their own credentials and environment.
+
 ---
 
 ## License

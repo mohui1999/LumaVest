@@ -69,6 +69,13 @@ class PlannerAdapterTests(unittest.TestCase):
         }})
         self.assertEqual(result["action"]["kind"], "finish")
 
+    def test_latest_price_still_selects_quote_tool(self):
+        result = make_planner_decider()({"state": {
+            "query": "搜索 AAPL 的最新股价",
+            "intent_decision": {"capability": "query", "symbols": ["AAPL"]},
+        }})
+        self.assertEqual(result["action"]["name"], "builtin:market.quote")
+
     def test_news_query_selects_web_search_tool(self):
         decide = make_planner_decider()
         result = decide({"state": {

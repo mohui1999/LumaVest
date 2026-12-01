@@ -584,7 +584,7 @@ def session_runs(session_id: str, limit: int = 100) -> list[sqlite3.Row]:
     """Return all Agent runs belonging to one conversation session in time order."""
     with connect() as conn:
         return list(conn.execute(
-            "SELECT * FROM agent_runs WHERE session_id=? ORDER BY created_at ASC, run_id ASC LIMIT ?",
+            "SELECT * FROM agent_runs WHERE session_id=? ORDER BY created_at, rowid LIMIT ?",
             (session_id, max(1, min(limit, 500))),
         ).fetchall())
 

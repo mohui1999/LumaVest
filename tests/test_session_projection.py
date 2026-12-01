@@ -213,6 +213,32 @@ class SessionProjectionApiTests(unittest.TestCase):
         self.assertEqual(rows[0]["source"], "lasp")
         self.assertGreaterEqual(rows[0]["run_count"], 1)
 
+    def test_api_replays_native_prompts_in_submission_order(self):
+        session = self.protocol.create_session(title="Replay")
+        first = self.protocol.create_task(session.session_id, {
+            "query": "Show a stock chart", "runId": "run-z",
+        }, task_id="task-z")
+        second = self.protocol.create_task(session.session_id, {
+            "text": "Get the current stock price", "runId": "run-a",
+        }, task_id="task-a")
+        with store.connect() as conn:
+            conn.execute(
+                "UPDATE lasp_tasks SET created_at = ? WHERE task_id IN (?, ?)",
+                ("2026-01-05 09:00:00", first.task_id, second.task_id),
+            )
+
+        with (
+            patch("lumavest.agent_api._lasp_server", return_value=self.server),
+            TestClient(self.app) as client,
+        ):
+            response = client.get(f"/api/agent/sessions/{session.session_id}/replay")
+
+        self.assertEqual(response.status_code, 200, response.text)
+        runs = response.json()["runs"]
+        self.assertEqual([turn["query"] for turn in runs], [
+            "Show a stock chart", "Get the current stock price",
+        ])
+
     def test_api_rename_and_close_update_protocol_store(self):
         session = self.protocol.create_session(title="待改名")
         with patch("lumavest.agent_api._lasp_server", return_value=self.server), \

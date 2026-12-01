@@ -361,12 +361,20 @@ def _latest_task(tasks: Sequence[TaskRecord]) -> TaskRecord | None:
     return max(tasks, key=lambda item: (item.updated_at, item.created_at, item.task_id))
 
 
+def task_query(payload: object) -> str:
+    """Read the original prompt from supported task input fields."""
+    if isinstance(payload, dict):
+        for key in ("query", "text", "prompt"):
+            value = payload.get(key)
+            if isinstance(value, str) and value.strip():
+                return value
+    return ""
+
+
 def _first_task_query(tasks: Sequence[TaskRecord]) -> str:
-    ordered = sorted(tasks, key=lambda item: (item.created_at, item.task_id))
-    for task in ordered:
-        payload = task.input_payload if isinstance(task.input_payload, dict) else {}
-        text = payload.get("text")
-        if isinstance(text, str) and text.strip():
+    for task in sorted(tasks, key=lambda item: item.created_at):
+        text = task_query(task.input_payload)
+        if text:
             return text.strip()
     return ""
 

@@ -14,7 +14,7 @@ class AgentEval(unittest.TestCase):
             'query': '分析 AAPL',
             'intent_decision': {'capability': 'analyze', 'intent': 'STOCK_DEEPDIVE'},
         }})
-        self.assertEqual(result['action']['name'], 'research')
+        self.assertEqual(result['action']['name'], 'builtin:market.quote')
 
     def test_intent_route_prompt_contains_scope_rules(self):
         self.assertIn('analyze|query|ingest|clarify|chat', _ROUTE_PROMPT)

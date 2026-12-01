@@ -7,7 +7,6 @@ import argparse
 import runpy
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 SPEC_PATH = ROOT / "lumavest" / "app_server" / "api_spec.py"
 OUTPUT_PATH = ROOT / "docs" / "api" / "LASP-V1.md"
@@ -80,15 +79,17 @@ def render_api_docs(namespace: dict[str, object]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="fail when generated output is stale")
+    parser.add_argument("--output", type=Path, default=OUTPUT_PATH, help="destination Markdown file")
     args = parser.parse_args()
+    output = args.output
     rendered = render_api_docs(_load_spec())
     if args.check:
-        if not OUTPUT_PATH.exists() or OUTPUT_PATH.read_text(encoding="utf-8") != rendered:
-            print(f"stale generated LASP API docs: {OUTPUT_PATH}")
+        if not output.exists() or output.read_text(encoding="utf-8") != rendered:
+            print(f"stale generated LASP API docs: {output}")
             return 1
         return 0
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_text(rendered, encoding="utf-8")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(rendered, encoding="utf-8")
     return 0
 
 

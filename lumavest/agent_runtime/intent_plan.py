@@ -12,9 +12,8 @@ from typing import Any
 
 from lumavest.market_symbols import extract_market_symbols
 
-_SEARCH_HINTS = (
-    "搜索", "网上", "互联网", "新闻", "资讯", "公告", "消息", "最新", "舆情",
-)
+_NEWS_HINTS = ("新闻", "资讯", "公告", "消息", "舆情")
+_SEARCH_HINTS = ("搜索", "网上", "互联网", "最新", *_NEWS_HINTS)
 _CHART_REQUEST = re.compile(r"走势|历史(?:股价|价格|行情)|[kK]\s*线|\b(?:price trend|price history|chart)\b", re.I)
 _CHART_PERIODS = (
     (r"半年|[六6]\s*个?月|\b6\s*(?:mo|months?)\b", "6mo", "1wk"),
@@ -82,6 +81,15 @@ def plan_from_intent(
         }
 
     if capability == "query":
+        if any(word in text for word in _NEWS_HINTS) or (not symbols and _is_search_request(text)):
+            return {
+                "action": {
+                    "kind": "tool",
+                    "name": "builtin:web.search",
+                    "args": {"query": text, "limit": 5},
+                },
+                "reason": str(decision.get("reason") or "查询公开互联网信息"),
+            }
         if len(symbols) == 1 and _CHART_REQUEST.search(text) and not any(
             word in text for word in ("今天", "今日", "日内", "分时")
         ):
@@ -97,15 +105,6 @@ def plan_from_intent(
                     "args": {"symbol": symbols[0], "range": range_, "interval": interval},
                 },
                 "reason": "查询历史价格走势",
-            }
-        if _is_search_request(text) and not symbols:
-            return {
-                "action": {
-                    "kind": "tool",
-                    "name": "builtin:web.search",
-                    "args": {"query": text, "limit": 5},
-                },
-                "reason": str(decision.get("reason") or "查询公开互联网信息"),
             }
         if symbols:
             return {

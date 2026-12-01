@@ -215,7 +215,7 @@ class RuntimeTests(unittest.TestCase):
             'query': '分析 AAPL',
             'intent_decision': {'capability': 'analyze', 'intent': 'STOCK_DEEPDIVE'},
         }})
-        self.assertEqual(result['action']['name'], 'research')
+        self.assertEqual(result['action']['name'], 'builtin:market.quote')
 
     def test_context_cost_baseline(self):
         from lumavest.config import Config
@@ -295,7 +295,7 @@ class RuntimeTests(unittest.TestCase):
                 self.assertEqual(intent_quote.json()['capability'], 'query')
                 planned = client.post('/api/agent/plan', json={'query': '分析 AAPL', 'intentDecision': {'capability': 'analyze'}})
                 self.assertEqual(planned.status_code, 200)
-                self.assertEqual(planned.json()['action']['name'], 'research')
+                self.assertEqual(planned.json()['action']['name'], 'builtin:market.quote')
                 self.assertIn('planDecision', planned.json())
                 replayed = client.get(f'/api/agent/runs/{self.rid}/replay')
                 self.assertEqual(replayed.status_code, 200)
@@ -335,7 +335,7 @@ class RuntimeTests(unittest.TestCase):
                 })
                 self.assertEqual(plan.status_code, 200, plan.text)
                 self.assertNotIn('preflightRunId', plan.json())
-                self.assertEqual(plan.json()['action']['name'], 'research')
+                self.assertEqual(plan.json()['action']['name'], 'builtin:market.quote')
 
                 cancelled = client.post('/api/agent/runs/preflight-preview/cancel')
                 self.assertEqual(cancelled.status_code, 200, cancelled.text)

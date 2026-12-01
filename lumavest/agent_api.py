@@ -42,6 +42,7 @@ from lumavest.app_server.session_projection import (
     project_session_list,
     rename_projected_session,
     session_exists,
+    task_query,
 )
 
 
@@ -1812,7 +1813,7 @@ def replay_session(sid: str):
                 error=row['error'] or None, protocol_task_id=protocol_task_id,
                 allow_legacy_fallback=True,
             )
-            run_entries.append((str(row['created_at'] or ''), rid, projected))
+            run_entries.append((str(row['created_at'] or ''), projected))
             legacy_run_ids.add(rid)
         except Exception:  # noqa: BLE001 - one damaged legacy turn must not hide other history
             logger.exception('failed to project legacy session run %s', rid)
@@ -1828,9 +1829,7 @@ def replay_session(sid: str):
         if not rid or rid in seen_run_ids:
             continue
         seen_run_ids.add(rid)
-        input_payload = getattr(task, 'input_payload', {})
-        text = input_payload.get('text') if isinstance(input_payload, dict) else None
-        query = text if isinstance(text, str) else ''
+        query = task_query(task.input_payload)
         try:
             projected = _session_replay_run(
                 rid, sid, query,
@@ -1838,11 +1837,11 @@ def replay_session(sid: str):
                 protocol_task_id=str(getattr(task, 'task_id', '') or '') or None,
                 allow_legacy_fallback=False,
             )
-            run_entries.append((str(getattr(task, 'created_at', '') or ''), rid, projected))
+            run_entries.append((str(task.created_at or ''), projected))
         except Exception:  # noqa: BLE001 - isolate a malformed task from sibling LASP history
             logger.exception('failed to project LASP session task %s', getattr(task, 'task_id', ''))
-    run_entries.sort(key=lambda entry: (entry[0], entry[1]))
-    return {'sessionId': sid, 'runs': [entry[2] for entry in run_entries]}
+    run_entries.sort(key=lambda entry: entry[0])
+    return {'sessionId': sid, 'runs': [entry[1] for entry in run_entries]}
 
 
 _DIAG_LOG_SOURCES = frozenset({'agent', 'server'})
