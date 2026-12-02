@@ -1,99 +1,101 @@
-# 安全与隐私政策
+# Security & Privacy Policy
 
-## 威胁模型
+> **Language:** **English** | [简体中文](SECURITY.zh-CN.md)
 
-LumaVest 是**开源**项目，同时又要处理高度敏感的**个人金融数据**。
-这两件事天然冲突，所以本项目把所有防护都做进默认行为，而不是让用户自己配。
+## Threat model
 
-我们假设以下情况一定会发生，并提前防御：
+LumaVest is **open source** yet handles highly sensitive **personal financial data**.
+These two facts are in natural tension, so all defenses are built into the defaults rather than left to user configuration.
 
-| 风险场景 | 默认防护 |
+We assume the following will happen and defend in advance:
+
+| Risk scenario | Default defense |
 |---|---|
-| 误把本地数据 `git add .` 提交 | 数据目录在系统标准位置，永远不在仓库内；`.gitignore` 额外排除 `*.db` |
-| API Key 写进代码后被 commit | 密钥只能来自环境变量或 `credentials.toml`；pre-commit 装了 `detect-secrets` |
-| 诊断信息泄漏凭据 | `_safe_err()` 对所有错误信息做脱敏；`config.redacted()` 打码后才允许打印 |
-| 配置文件被同机其他用户读取 | 创建后立刻 `chmod 0600`（Windows 用 icacls 移除继承） |
-| 误参与遥测 | `telemetry` 默认 `false`，且本项目**没有任何**上报代码 |
+| Accidentally `git add .`-ing local data | Data lives in the OS standard user directory, never inside the repo; `.gitignore` also excludes `*.db` |
+| An API key written into code and committed | Keys come only from env vars or `credentials.toml`; pre-commit installs `detect-secrets` |
+| Diagnostics leaking credentials | `_safe_err()` redacts all error messages; `config.redacted()` masks before printing |
+| Config files read by other local users | `chmod 0600` immediately on creation (Windows uses icacls to strip inheritance) |
+| Accidental telemetry | `telemetry` defaults to `false`, and the project contains **no** reporting code at all |
 
 ---
 
-## 数据存储位置
+## Where data is stored
 
-数据**永不使用**当前工作目录（cwd），避免任何时候 `git add .` 误伤。
+Data **never** uses the current working directory (cwd), so `git add .` can never catch it.
 
-| 平台 | 数据目录 | 配置目录 |
+| Platform | Data directory | Config directory |
 |---|---|---|
 | macOS | `~/Library/Application Support/lumavest` | `~/Library/Application Preferences/lumavest` |
 | Windows | `%LOCALAPPDATA%\lumavest\lumavest` | `%APPDATA%\lumavest` |
 | Linux | `~/.local/share/lumavest` | `~/.config/lumavest` |
 
-运行 `lumavest config path` 可查看你机器上的实际路径。
+Run `lumavest config path` to see the actual paths on your machine.
 
 ---
 
-## 权限要求
+## Permission requirements
 
 ```
-数据目录                0700   仅属主可读可写可执行
-数据库 / 缓存           0600   仅属主可读写
-config.toml            0600   仅属主可读写（不含密钥）
-credentials.toml       0600   ← 唯一存密钥的地方
-导出文件                0600
+Data directory          0700   owner-only rwx
+Database / cache        0600   owner-only rw
+config.toml             0600   owner-only rw (no secrets)
+credentials.toml        0600   <- the only place secrets are stored
+Exported files          0600
 ```
 
-Windows 下调用 `icacls <path> /inheritance:r /grant:r <user>:(OI)(CI)F`。
-若 `icacls` 不可用则静默降级 —— Windows 用户目录本身已有 ACL 隔离。
+On Windows, call `icacls <path> /inheritance:r /grant:r <user>:(OI)(CI)F`.
+If `icacls` is unavailable it degrades silently — the Windows user directory already has ACL isolation.
 
-随时用以下命令复查：
+Re-check at any time with:
 
 ```bash
 lumavest doctor
 ```
 
-它会检查：Python 版本、目录权限、数据库状态、**仓库内敏感文件扫描**。
+It checks: Python version, directory permissions, database state, and a **sensitive-file scan of the repo**.
 
 ---
 
-## 配置与密钥的分层
+## Config and secret layering
 
 ```
-环境变量  LUMAVEST_LLM__API_KEY          优先级最高，适合 CI
+Environment var  LUMAVEST_LLM__API_KEY          highest priority, ideal for CI
     ↓
-credentials.toml  (~/.config/lumavest/)  仅存密钥，0600
+credentials.toml  (~/.config/lumavest/)          secrets only, 0600
     ↓
-config.toml       (~/.config/lumavest/)  仅存非敏感偏好，0600
+config.toml       (~/.config/lumavest/)          non-sensitive prefs only, 0600
     ↓
-代码内默认值                             不含任何真实值
+Built-in defaults                               no real values anywhere
 ```
 
-**规则：一切敏感值都不写进 `config.toml`，也不写进代码。**
+**Rule: no sensitive value ever goes into `config.toml`, and never into code.**
 
 ---
 
-## 本仓库不允许出现的内容
+## What is not allowed in this repo
 
-提交前请自查，出现以下任一项的 PR 会被直接关闭：
+Self-check before committing. A PR containing any of the following will be closed immediately:
 
-- ❌ 任何 API Key / Token / 密码
-- ❌ 任何个人自托管域名、内网 IP、服务器地址
-- ❌ 任何真实持仓、交易记录、账户余额
-- ❌ 任何邮箱、手机号、真实姓名
-- ❌ 含上述内容的 `.env`、`*.db`、截图、日志文件
-
----
-
-## 报告安全问题
-
-如果发现 LumaVest 本身存在可能泄漏用户数据的缺陷，请**不要**开公开 issue。
-
-请通过 [GitHub Security Advisories](https://github.com/mohui1999/LumaVest/security/advisories)
-私密报告。我们会在 72 小时内响应。
+- ❌ Any API key / token / password
+- ❌ Any personal self-hosted domain, internal IP, server address
+- ❌ Any real holdings, trade records, account balances
+- ❌ Any email address, phone number, real name
+- ❌ `.env`, `*.db`, screenshots, or log files containing the above
 
 ---
 
-## 使用者的自我责任
+## Reporting a security issue
 
-1. 本项目**不会**替你做任何交易，只输出分析。
-2. 所有分析基于你提供的数据与第三方公开行情，**准确性无法保证**。
-3. LLM 会幻觉。**任何数字在使用前请用 `lumavest doctor` 与组件内的 `ⓘ 溯源` 复核。**
-4. 投资决策与后果完全由你个人承担。
+If you find a flaw in LumaVest that could leak user data, please **do not** open a public issue.
+
+Report it privately via [GitHub Security Advisories](https://github.com/mohui1999/LumaVest/security/advisories).
+We respond within 72 hours.
+
+---
+
+## User responsibility
+
+1. This project **does not** place trades for you — it only outputs analysis.
+2. All analysis is based on data you provide and third-party public quotes; **accuracy is not guaranteed**.
+3. LLMs hallucinate. **Verify every number with `lumavest doctor` and the in-component `ⓘ trace` before use.**
+4. Investment decisions and their consequences are entirely your own.

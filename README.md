@@ -22,7 +22,7 @@ LumaVest puts "multi-agent investment research" inside your terminal and your lo
 
 ## Quick start
 
-Full install, init, config and desktop packaging steps are in **[DEPLOY.md](DEPLOY.md)** (Chinese). Shortest path:
+Full install, init, config and desktop packaging steps are in **[DEPLOY.md](DEPLOY.md)** ([简体中文](DEPLOY.zh-CN.md)). Shortest path:
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -116,7 +116,7 @@ This is open source, so **assume your data is sensitive by default**.
 | Telemetry | **Off by default** — nothing is ever reported anywhere |
 | Provenance | Every displayed number carries `source` + `fetchedAt`; unsourced values are not rendered |
 
-See [SECURITY.md](SECURITY.md).
+See [SECURITY.md](SECURITY.md) ([简体中文](SECURITY.zh-CN.md)).
 
 > ⚠️ PRs containing real holdings, domains or API keys will **not** be accepted.
 
@@ -155,7 +155,7 @@ LumaVest/
 └── tests/
 ```
 
-Install and packaging: [DEPLOY.md](DEPLOY.md).
+Install and packaging: [DEPLOY.md](DEPLOY.md). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

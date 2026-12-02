@@ -23,7 +23,7 @@ LumaVest 把「多 Agent 投研」装进你的终端和本地数据库：
 
 ## 快速开始
 
-安装、初始化、配置与打包桌面版的完整步骤见 **[DEPLOY.md](DEPLOY.md)**。最短路径：
+安装、初始化、配置与打包桌面版的完整步骤见 **[DEPLOY.md](DEPLOY.zh-CN.md)**（[English](DEPLOY.md)）。最短路径：
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -116,7 +116,7 @@ FanOut 并行分析师  →  Bull/Bear 多轮辩论  →  风控三方会审  �
 | 遥测 | **默认完全关闭**，本项目不向任何地方上报数据 |
 | 溯源 | 任何展示的数字都带 `source` + `fetchedAt`，无法溯源的不渲染 |
 
-详见 [SECURITY.md](SECURITY.md)。
+详见 [SECURITY.md](SECURITY.zh-CN.md)（[English](SECURITY.md)）。
 
 > ⚠️ 本项目 **不接受** 任何含真实持仓、域名、API Key 的 PR。
 
@@ -157,7 +157,7 @@ LumaVest/
 └── tests/
 ```
 
-安装与打包见 [DEPLOY.md](DEPLOY.md)。
+安装与打包见 [DEPLOY.md](DEPLOY.zh-CN.md)。贡献指南见 [CONTRIBUTING.md](CONTRIBUTING.zh-CN.md)。
 
 ---
 

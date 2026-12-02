@@ -77,8 +77,11 @@ lumavest.local.toml
 !/README.md
 !/README.zh-CN.md
 !/DEPLOY.md
+!/DEPLOY.zh-CN.md
 !/CONTRIBUTING.md
+!/CONTRIBUTING.zh-CN.md
 !/SECURITY.md
+!/SECURITY.zh-CN.md
 !/CHANGELOG.md
 
 # Explicit deny-list for clarity (redundant with the above, kept as

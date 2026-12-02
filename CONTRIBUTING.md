@@ -1,27 +1,30 @@
-# 贡献指南
+# Contributing
 
-感谢你想让 LumaVest 变得更好 🐾
+Thanks for helping make LumaVest better 🐾
 
-## 提交前必读：隐私红线
+> **Language:** **English** | [简体中文](CONTRIBUTING.zh-CN.md)
 
-LumaVest 同时是开源项目和处理敏感金融数据的工具。**以下任何一项出现在 PR 中都会被直接关闭：**
+## Read this before you commit: the privacy red line
 
-- ❌ API Key / Token / 密码
-- ❌ 个人自托管域名、内网 IP、服务器地址
-- ❌ 真实持仓、交易记录、账户余额
-- ❌ 邮箱、手机号、真实姓名
-- ❌ 含上述内容的照片、截图、日志、`.db` 文件
+LumaVest is both an open-source project and a tool that handles sensitive financial data.
+**Any of the following in a PR will get it closed immediately:**
 
-自查方式：
+- ❌ API keys / tokens / passwords
+- ❌ Personal self-hosted domains, internal IPs, server addresses
+- ❌ Real holdings, trade records, account balances
+- ❌ Email addresses, phone numbers, real names
+- ❌ Photos, screenshots, logs, or `.db` files containing any of the above
+
+Self-check:
 
 ```bash
-lumavest doctor          # 会扫描仓库内是否漏进了敏感文件
+lumavest doctor          # scans the repo for leaked sensitive files
 detect-secrets scan --all
 ```
 
 ---
 
-## 开发环境
+## Development setup
 
 ```bash
 git clone https://github.com/mohui1999/LumaVest.git
@@ -38,75 +41,75 @@ pip install -e ".[dev]"
 pre-commit install
 ```
 
-要求 Python ≥ 3.10。请在 macOS / Windows / Linux 中至少两个平台上验证过再提跨平台相关的 PR。
+Python ≥ 3.10 is required. For cross-platform PRs, verify on at least two of macOS / Windows / Linux.
 
 ---
 
-## 代码风格
+## Code style
 
 ```bash
-ruff check .      # 自动修复：ruff check --fix .
-ruff format .     # 可选
-mypy lumavest      # 类型检查
-pytest --cov      # 测试覆盖率
+ruff check .      # auto-fix: ruff check --fix .
+ruff format .     # optional
+mypy lumavest      # type checking
+pytest --cov      # test coverage
 ```
 
-约定：
+Conventions:
 
-| 项 | 规范 |
+| Item | Rule |
 |---|---|
-| 行宽 | 100（ruff E501 已忽略，但建议别超太多） |
-| 类型注解 | 公开函数必须标注 |
-| Docstring | Google 风格，中文即可 |
-| 注释 | 只写「为什么」，不写「做了什么」 |
-| 错误信息 | 必须脱敏，禁止把 api_key / token 拼进字符串 |
+| Line width | 100 (ruff E501 ignored, but don't go far over) |
+| Type hints | Required on public functions |
+| Docstrings | Google style; English preferred |
+| Comments | Explain *why*, not *what* |
+| Error messages | Must be redacted; never embed api_key / token in a string |
 
 ---
 
-## 必须跨平台
+## Cross-platform is mandatory
 
-因为要同时支持 macOS 和 Windows，请注意：
+Since macOS and Windows are both supported, keep in mind:
 
-| 禁忌 | 替代方案 |
+| Don't | Do instead |
 |---|---|
-| `os.chmod` 无条件调用 | 用 `lumavest.paths.lockdown()` |
-| 硬编码 `/Users/...`、`C:\...` | 用 `platformdirs` 或 `lumavest.paths` |
-| `fcntl` / `termios` / `SIGKILL` | 避免，或加 `sys.platform` 分支 |
-| 假设 UTF-8 locale | 用 `paths.write_text()` / 显式 `encoding=` |
-| `os.fork` | 用 `subprocess`（Windows 无 fork） |
-| bash-only 脚本 | Python 脚本或同时提供 `.ps1` |
+| Unconditional `os.chmod` | Use `lumavest.paths.lockdown()` |
+| Hardcoded `/Users/...`, `C:\...` | Use `platformdirs` or `lumavest.paths` |
+| `fcntl` / `termios` / `SIGKILL` | Avoid, or guard with `sys.platform` |
+| Assuming UTF-8 locale | Use `paths.write_text()` / explicit `encoding=` |
+| `os.fork` | Use `subprocess` (no fork on Windows) |
+| bash-only scripts | Python scripts, or also ship a `.ps1` |
 
 ---
 
-## 提交 PR 流程
+## Pull request workflow
 
-1. fork 并新建分支：`git checkout -b feat/your-idea`
-2. 写代码 + 加测试
-3. `lumavest doctor` 确认隐私自检通过
-4. `pre-commit run --all-files`
-5. commit 信息参考 [Conventional Commits](https://www.conventionalcommits.org/)
+1. Fork and create a branch: `git checkout -b feat/your-idea`
+2. Write code + add tests
+3. Run `lumavest doctor` to confirm the privacy self-check passes
+4. Run `pre-commit run --all-files`
+5. Write the commit message following [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
-feat(render): 新增 LadderGrid 组件
-fix(db): 修复 Windows 上 WAL 文件权限未收紧
-docs(readme): 补充 Windows PowerShell 安装说明
-chore(deps): 升级 httpx 到 0.28
+feat(render): add LadderGrid component
+fix(db): tighten WAL file permissions on Windows
+docs(readme): add Windows PowerShell install instructions
+chore(deps): upgrade httpx to 0.28
 ```
 
-6. 提 PR，描述里说明：**改了什么 / 为什么 / 在哪些平台验证过**
+6. Open the PR and describe: **what changed / why / which platforms were verified**
 
 ---
 
-## 新组件怎么加
+## Adding a new component
 
-1. 在 `lumavest/render.py` 加渲染函数 `def xxx_card(...) -> Panel`
-2. 在 `render_widget()` 的 `match` 里注册 type
-3. 在 `lumavest/db/schema.sql` 无需改——`widget_type` 是字符串字段
-4. 补个 `tests/test_render_xxx.py`
-5. 更新 README 的组件清单
+1. Add a render function in `lumavest/render.py`: `def xxx_card(...) -> Panel`
+2. Register its type in the `match` block of `render_widget()`
+3. No schema change needed in `lumavest/db/schema.sql` — `widget_type` is a string field
+4. Add `tests/test_render_xxx.py`
+5. Update the component list in the README
 
 ---
 
-## 行为准则
+## Code of conduct
 
-保持友善、直接、务实。技术问题可以直接争论，人身攻击不行。
+Be kind, direct, and pragmatic. Technical disagreement is fine; personal attacks are not.

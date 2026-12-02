@@ -1,24 +1,26 @@
-# LumaVest 部署指南
+# LumaVest Deployment Guide
 
-本文档只讲「怎么装、怎么配、怎么打包」。项目理念与架构见 [README.md](README.md)，安全与隐私模型见 [SECURITY.md](SECURITY.md)。
+> **Language:** **English** | [简体中文](DEPLOY.zh-CN.md)
 
-> LumaVest 是**本地优先**的 CLI 工具。默认所有数据写在操作系统标准用户目录，**不落在仓库目录内**，因此不需要服务器，也不需要数据库运维。
+This doc covers only "how to install, configure, and package". For the project vision and architecture see [README.md](README.md); for the security and privacy model see [SECURITY.md](SECURITY.md).
+
+> LumaVest is a **local-first** CLI. All data is written to the OS standard user directory by default, **never inside the repo**, so no server or database ops are needed.
 
 ---
 
-## 1. 环境要求
+## 1. Requirements
 
-| 依赖 | 版本 | 说明 |
+| Dependency | Version | Notes |
 |---|---|---|
-| Python | 3.10+ | 后端与 CLI |
-| Node.js | 18+ | 仅构建 Web 前端 / 打包桌面版时需要 |
-| npm | 随 Node | 同上 |
+| Python | 3.10+ | Backend and CLI |
+| Node.js | 18+ | Only for building the Web frontend / desktop package |
+| npm | bundled with Node | Same |
 
-浏览器/桌面模式需要 `web` 或 `desktop` 扩展；纯 CLI 模式不需要 Node。
+Browser / desktop mode needs the `web` or `desktop` extra; pure CLI needs no Node.
 
 ---
 
-## 2. 源码安装（开发 / CLI 用）
+## 2. Source install (development / CLI)
 
 ```bash
 git clone https://github.com/mohui1999/LumaVest.git
@@ -31,113 +33,113 @@ python3 -m venv .venv && source .venv/bin/activate
 # python -m venv .venv
 # .\.venv\Scripts\Activate.ps1
 
-# 纯 CLI
+# CLI only
 pip install -e .
 
-# CLI + Web 看板（推荐）
+# CLI + Web dashboard (recommended)
 pip install -e ".[web]"
 
-# 含 Agent 编排能力（体积较大，按需）
+# Includes agent orchestration (larger, optional)
 pip install -e ".[agents,web]"
 ```
 
-若浏览器模式报缺少 WebSocket 依赖，安装 `pip install -e ".[web]"` 后重启 `lumavest web`。
+If browser mode reports a missing WebSocket dependency, run `pip install -e ".[web]"` and restart `lumavest web`.
 
-### 初始化
+### Initialize
 
 ```bash
-lumavest init          # 建目录 + 收紧权限 + 建表
-lumavest doctor        # 环境 + 隐私自检
+lumavest init          # create dirs + tighten permissions + create tables
+lumavest doctor        # environment + privacy self-check
 ```
 
-`lumavest init` 会在标准用户数据目录创建文件，**永远不会写在工作目录下**（避免误入 git）：
+`lumavest init` creates files in the standard user data directory and **never writes into the working directory** (so they can't enter git by accident):
 
-| 平台 | 数据目录 |
+| Platform | Data directory |
 |---|---|
 | macOS | `~/Library/Application Support/lumavest` |
 | Windows | `%LOCALAPPDATA%\lumavest\lumavest` |
 | Linux | `~/.local/share/lumavest` |
 
-### 配置
+### Configure
 
 ```bash
-# 1. 配 LLM（密钥写入 0600 凭据文件，不进仓库）
+# 1. Configure the LLM (key written to a 0600 credentials file, never the repo)
 lumavest config set-key "sk-xxxx" \
   --base-url "https://api.deepseek.com/v1" \
   --deep deepseek-v4-pro --fast deepseek-flash
 
-# 2. 配你自己的组合数据源（可选；不配也能用 CSV / mock）
+# 2. Configure your own portfolio data source (optional; CSV / mock works without it)
 lumavest config set-source "https://<your-host>/api/backend" --token "<TOKEN>"
 
-# 3. 验证
+# 3. Verify
 lumavest doctor
 ```
 
-任何 OpenAI 兼容接口均可接入（DeepSeek / 通义 / GLM / Grok / Ollama / vLLM）。完整环境变量键名见 [.env.example](.env.example)（**只有键名，不含真实值**）。
+Any OpenAI-compatible endpoint works (DeepSeek / Tongyi / GLM / Grok / Ollama / vLLM). See [.env.example](.env.example) for the full env var key list (**keys only, no real values**).
 
 ---
 
-## 3. 运行
+## 3. Run
 
 ```bash
-lumavest web                     # 浏览器模式，默认 http://127.0.0.1:8080
-lumavest web --port 8787        # 自定义端口
-lumavest sync                     # 同步持仓/交易/股息到本地库
-lumavest positions                # 查看持仓（涨红跌绿）
-lumavest positions --json         # JSON 输出，方便管道给 jq
-lumavest quote AAPL MSFT 0700.HK  # 实时行情（多源故障转移 + 60s 缓存）
+lumavest web                     # browser mode, default http://127.0.0.1:8080
+lumavest web --port 8787        # custom port
+lumavest sync                     # sync holdings / trades / dividends to local DB
+lumavest positions                # show holdings (gains red, losses green)
+lumavest positions --json         # JSON output, pipe to jq
+lumavest quote AAPL MSFT 0700.HK  # live quotes (multi-source failover + 60s cache)
 lumavest alert add NVDA 142 --type above
 lumavest alert check
-lumavest export trades -f csv     # 导出（带 BOM，Excel 直接打开不乱码）
-lumavest stats                    # 本地库统计
-lumavest shell                    # 直接进 sqlite3 查库
+lumavest export trades -f csv     # export (BOM included, Excel opens without mojibake)
+lumavest stats                    # local DB stats
+lumavest shell                    # drop into sqlite3
 ```
 
-其他入口：
+Other entry points:
 
 ```bash
-lumavest-app          # pywebview 桌面窗口
-lumavest-worker       # 远程 durable worker
-lumavest-app-server   # 跨进程 LASP 事件服务
+lumavest-app          # pywebview desktop window
+lumavest-worker       # remote durable worker
+lumavest-app-server   # cross-process LASP event service
 ```
 
-**网络安全**：默认服务只监听本机回环地址。`--host 0.0.0.0` 会让局域网设备可访问，但当前单人本地版没有登录鉴权，**不建议在不可信网络中使用**。若确需远程访问，请置于反向代理 + OIDC/JWT 之后（可选依赖见 `pyproject.toml` 的 `app-server-oidc`）。
+**Network security**: the service listens on the loopback interface by default. `--host 0.0.0.0` exposes it to the LAN, but this single-user local build has no auth — **do not use it on untrusted networks**. For remote access, put it behind a reverse proxy + OIDC/JWT (optional deps in `pyproject.toml` under `app-server-oidc`).
 
 ---
 
-## 4. 打包桌面 / 便携版
+## 4. Package desktop / portable builds
 
-仓库提供三个跨平台打包脚本，产物统一输出到 `dist_pkg/`：
+Three cross-platform packaging scripts are provided; output goes to `dist_pkg/`:
 
-### macOS（生成 .dmg）
+### macOS (produces .dmg)
 
 ```bash
 ./scripts/build_macos.sh
-# 产物：dist_pkg/LumaVest.dmg
+# output: dist_pkg/LumaVest.dmg
 ```
 
-### Linux（生成 tar.gz 便携目录）
+### Linux (produces tar.gz portable dir)
 
 ```bash
 ./scripts/build_linux.sh
-# 产物：dist_pkg/LumaVest-linux-<arch>.tar.gz
-# 桌面运行: dist/LumaVest/LumaVest
-# 浏览器运行: dist/LumaVest/run-web.sh
+# output: dist_pkg/LumaVest-linux-<arch>.tar.gz
+# desktop: dist/LumaVest/LumaVest
+# browser: dist/LumaVest/run-web.sh
 ```
 
-### Windows（生成 exe / 安装包）
+### Windows (produces exe / installer)
 
 ```powershell
 .\scripts\build_windows.ps1
-# 产物：dist_pkg\LumaVest.exe
-# 安装 Inno Setup 后会额外生成安装包（packaging\LumaVest.iss）
+# output: dist_pkg\LumaVest.exe
+# With Inno Setup installed, an installer is also generated (packaging\LumaVest.iss)
 ```
 
-三个脚本都会先建 `.build-venv`、安装 `.[desktop,build]`、执行 `npm ci && npm run build`，再用 PyInstaller（`packaging/lumavest.spec`）打包。打包产物全部被 `.gitignore` 排除，不会进仓库。
+All three scripts first create `.build-venv`, install `.[desktop,build]`, run `npm ci && npm run build`, then package with PyInstaller (`packaging/lumavest.spec`). Build artifacts are excluded by `.gitignore` and never enter the repo.
 
 ---
 
-## 5. 开发 / 贡献
+## 5. Development / contributing
 
 ```bash
 pip install -e ".[dev,web]"
@@ -148,10 +150,10 @@ mypy lumavest
 pytest
 ```
 
-CI 配置在 `.github/workflows/`。提交前请确保 `lumavest doctor` 通过，且无任何真实持仓、域名、API Key 入库。
+CI lives in `.github/workflows/`. Before committing, make sure `lumavest doctor` passes and no real holdings, domains, or API keys enter the repo.
 
 ---
 
-## 6. 从旧仓库迁移数据
+## 6. Migrating data from the old repo
 
-LumaVest 的数据全部在用户目录的本地库里，与代码仓库解耦。升级或换机器时，只需备份对应用户数据目录（见第 2 节表格），无需迁移仓库内文件。
+All LumaVest data lives in the local DB under the user directory, decoupled from the code repo. When upgrading or switching machines, just back up the corresponding user data directory (see the table in section 2) — there is nothing inside the repo to migrate.
