@@ -37,8 +37,7 @@ test('renders a stock chart and quote, then restores both from session history',
   await expect(send).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText(trendQuery, { exact: true })).toBeVisible();
-  await expect(page.getByText(quoteQuery, { exact: true })).toBeVisible();
+  await expect(page.locator('.turn-user-bubble')).toHaveText([trendQuery, quoteQuery]);
   await expect(chart).toBeVisible();
   await expect(quote).toContainText('120.5');
   expect(browserErrors).toEqual([]);
